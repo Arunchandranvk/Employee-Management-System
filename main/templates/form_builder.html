@@ -1,0 +1,191 @@
+<!doctype html>
+{% load static %}
+<html lang="en">
+  <head>
+    <title>Form Builder</title>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+    
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    
+    <style>
+      .field-item {
+        background: #f8f9fa;
+        border: 1px solid #dee2e6;
+        border-radius: 5px;
+        padding: 15px;
+        margin-bottom: 10px;
+        cursor: move;
+      }
+      
+      .field-item.dragging {
+        opacity: 0.5;
+      }
+      
+      .drag-handle {
+        cursor: grab;
+        color: #6c757d;
+        margin-right: 10px;
+      }
+      
+      .field-controls {
+        display: flex;
+        gap: 10px;
+        margin-top: 10px;
+      }
+      
+      .remove-btn {
+        color: #dc3545;
+        cursor: pointer;
+      }
+      
+      #formNameSection {
+        margin-bottom: 30px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container mt-5">
+      <h2>Form Builder</h2>
+      <a href="{% url 'dashboard' %}" class="btn btn-secondary mb-3">Back to Dashboard</a>
+      
+      <div id="formNameSection" class="card p-3 mb-4">
+        <label>Form Name:</label>
+        <input type="text" id="formName" class="form-control" placeholder="Enter form name">
+      </div>
+      
+      <div id="fields"></div>
+      
+      <button class="btn btn-primary" onclick="addField()">
+        <i class="fas fa-plus"></i> Add Field
+      </button>
+      <button class="btn btn-success" onclick="saveForm()">
+        <i class="fas fa-save"></i> Save Form
+      </button>
+      
+      <div id="message" class="mt-3"></div>
+    </div>
+
+    <!-- jQuery and Bootstrap JS -->
+    <script src="https://code.jquery.com/jquery-3.3.1.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.7/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.14.0/Sortable.min.js"></script>
+    
+    <script>
+      const token = "{{ token }}";
+      let fieldCount = 0;
+      
+      // Initialize drag-and-drop
+      const fieldsContainer = document.getElementById('fields');
+      new Sortable(fieldsContainer, {
+        animation: 150,
+        handle: '.drag-handle',
+        ghostClass: 'dragging'
+      });
+      
+      function addField() {
+        fieldCount++;
+        const fieldDiv = document.createElement('div');
+        fieldDiv.className = 'field-item';
+        fieldDiv.dataset.id = fieldCount;
+        fieldDiv.innerHTML = `
+          <div class="d-flex align-items-center">
+            <i class="fas fa-grip-vertical drag-handle"></i>
+            <div class="flex-grow-1">
+              <div class="form-group">
+                <label>Field Label:</label>
+                <input type="text" class="form-control field-label" placeholder="Enter field label">
+              </div>
+              <div class="form-group">
+                <label>Field Type:</label>
+                <select class="form-control field-type">
+                  <option value="text">Text</option>
+                  <option value="number">Number</option>
+                  <option value="email">Email</option>
+                  <option value="password">Password</option>
+                  <option value="date">Date</option>
+                  <option value="textarea">Textarea</option>
+                </select>
+              </div>
+            </div>
+            <i class="fas fa-times remove-btn" onclick="removeField(${fieldCount})"></i>
+          </div>
+        `;
+        fieldsContainer.appendChild(fieldDiv);
+      }
+      
+      function removeField(id) {
+        const field = document.querySelector(`[data-id="${id}"]`);
+        field.remove();
+      }
+      
+      async function saveForm() {
+        const formName = document.getElementById('formName').value.trim();
+        
+        if (!formName) {
+          showMessage('Please enter a form name', 'danger');
+          return;
+        }
+        
+        const fields = [];
+        const fieldItems = document.querySelectorAll('.field-item');
+        
+        fieldItems.forEach((item, index) => {
+          const label = item.querySelector('.field-label').value.trim();
+          const fieldType = item.querySelector('.field-type').value;
+          
+          if (label) {
+            fields.push({
+              label: label,
+              field_type: fieldType,
+              order: index + 1
+            });
+          }
+        });
+        
+        if (fields.length === 0) {
+          showMessage('Please add at least one field', 'danger');
+          return;
+        }
+        
+        try {
+          const response = await fetch('/api/forms/', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${token}`
+            },
+            body: JSON.stringify({
+              name: formName,
+              fields: fields
+            })
+          });
+          
+          if (response.ok) {
+            showMessage('Form saved successfully!', 'success');
+            setTimeout(() => {
+              window.location.href = "{% url 'dashboard' %}";
+            }, 1500);
+          } else {
+            const error = await response.json();
+            showMessage('Failed to save form: ' + JSON.stringify(error), 'danger');
+          }
+        } catch (error) {
+          showMessage('Error: ' + error.message, 'danger');
+        }
+      }
+      
+      function showMessage(msg, type) {
+        const messageDiv = document.getElementById('message');
+        messageDiv.innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+        setTimeout(() => {
+          messageDiv.innerHTML = '';
+        }, 5000);
+      }
+    </script>
+  </body>
+</html>

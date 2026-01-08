@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+{% load static %}
+<html>
+<head>
+  <title>Dashboard</title>
+  <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  
+  <style>
+    .dashboard-card {
+      padding: 20px;
+      margin: 10px 0;
+      border-radius: 8px;
+      transition: transform 0.2s;
+    }
+    
+    .dashboard-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+    
+    .card-icon {
+      font-size: 48px;
+      margin-bottom: 15px;
+      color: #007bff;
+    }
+    
+    .user-info {
+      background: #f8f9fa;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 30px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container mt-5">
+    <div class="user-info">
+      <h2>Welcome to Employee Management System</h2>
+      <p>Manage your employees and forms efficiently</p>
+    </div>
+    
+    <div class="row">
+      <!-- Profile Section -->
+      <div class="col-md-6">
+        <div class="card dashboard-card">
+          <div class="card-body text-center">
+            <i class="fas fa-user card-icon"></i>
+            <h4>Profile Management</h4>
+            <p>View and update your profile information</p>
+            <a href="{% url 'profile' %}" class="btn btn-primary">
+              <i class="fas fa-user-edit"></i> My Profile
+            </a>
+            <a href="{% url 'change_password' %}" class="btn btn-warning">
+              <i class="fas fa-key"></i> Change Password
+            </a>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Form Builder -->
+      <div class="col-md-6">
+        <div class="card dashboard-card">
+          <div class="card-body text-center">
+            <i class="fas fa-edit card-icon"></i>
+            <h4>Form Builder</h4>
+            <p>Create and customize dynamic forms</p>
+            <a href="{% url 'form_builder' %}" class="btn btn-success">
+              <i class="fas fa-plus"></i> Build Form
+            </a>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Employee Management -->
+      <div class="col-md-6">
+        <div class="card dashboard-card">
+          <div class="card-body text-center">
+            <i class="fas fa-user-plus card-icon"></i>
+            <h4>Create Employee</h4>
+            <p>Add new employees to the system</p>
+            <a href="{% url 'employee_create' %}" class="btn btn-primary">
+              <i class="fas fa-user-plus"></i> Add Employee
+            </a>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Employee List -->
+      <div class="col-md-6">
+        <div class="card dashboard-card">
+          <div class="card-body text-center">
+            <i class="fas fa-users card-icon"></i>
+            <h4>Employee List</h4>
+            <p>View and manage all employees</p>
+            <a href="{% url 'employee_list' %}" class="btn btn-info">
+              <i class="fas fa-list"></i> View Employees
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="text-center mt-4">
+      <form method="post" action="{% url 'logout' %}" style="display: inline;">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-danger">
+          <i class="fas fa-sign-out-alt"></i> Logout
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.3.1.min.js"></script>
+  <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.min.js"></script>
+</body>
+</html>

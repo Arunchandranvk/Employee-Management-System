@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Employee</title>
+  <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+  <div class="container mt-5">
+    <h2>Create Employee</h2>
+    <a href="{% url 'dashboard' %}" class="btn btn-secondary mb-3">Back to Dashboard</a>
+    
+    <div class="card p-4">
+      <div class="form-group">
+        <label>Select Form Template:</label>
+        <select id="formSelect" class="form-control" onchange="loadFormFields()">
+          <option value="">-- Select a form --</option>
+        </select>
+      </div>
+      
+      <div id="dynamicFields"></div>
+      
+      <button id="submitBtn" class="btn btn-primary" onclick="createEmployee()" style="display:none;">
+        Create Employee
+      </button>
+      
+      <div id="message" class="mt-3"></div>
+    </div>
+  </div>
+
+  <script src="https://code.jquery.com/jquery-3.3.1.min.js"></script>
+  <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.min.js"></script>
+  
+  <script>
+    const token = "{{ token }}";
+    let selectedFormId = null;
+    
+    async function loadForms() {
+      try {
+        const response = await fetch('/api/forms/list/', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        if (response.ok) {
+          const forms = await response.json();
+          const select = document.getElementById('formSelect');
+          
+          forms.forEach(form => {
+            const option = document.createElement('option');
+            option.value = form.id;
+            option.textContent = form.name;
+            select.appendChild(option);
+          });
+        }
+      } catch (error) {
+        console.error('Error loading forms:', error);
+      }
+    }
+    
+    async function loadFormFields() {
+      const formId = document.getElementById('formSelect').value;
+      
+      if (!formId) {
+        document.getElementById('dynamicFields').innerHTML = '';
+        document.getElementById('submitBtn').style.display = 'none';
+        return;
+      }
+      
+      selectedFormId = formId;
+      
+      try {
+        const response = await fetch('/api/forms/list/', {
+          headers: { 'Authorization': `Bearer ${token}` }
+        });
+        
+        if (response.ok) {
+          const forms = await response.json();
+          const selectedForm = forms.find(f => f.id == formId);
+          
+          if (selectedForm && selectedForm.fields) {
+            const fieldsContainer = document.getElementById('dynamicFields');
+            fieldsContainer.innerHTML = '<h4 class="mt-4">Employee Details</h4>';
+            
+            selectedForm.fields.sort((a, b) => a.order - b.order).forEach(field => {
+              const fieldGroup = document.createElement('div');
+              fieldGroup.className = 'form-group';
+              
+              const label = document.createElement('label');
+              label.textContent = field.label;
+              fieldGroup.appendChild(label);
+              
+              let input;
+              if (field.field_type === 'textarea') {
+                input = document.createElement('textarea');
+                input.className = 'form-control';
+              } else if (field.field_type === 'select') {
+                input = document.createElement('select');
+                input.className = 'form-control';
+                input.innerHTML = '<option>Option 1</option><option>Option 2</option>';
+              } else {
+                input = document.createElement('input');
+                input.type = field.field_type;
+                input.className = 'form-control';
+              }
+              
+              input.dataset.fieldId = field.id;
+              input.dataset.label = field.label;
+              fieldGroup.appendChild(input);
+              fieldsContainer.appendChild(fieldGroup);
+            });
+            
+            document.getElementById('submitBtn').style.display = 'block';
+          }
+        }
+      } catch (error) {
+        console.error('Error loading form fields:', error);
+      }
+    }
+    
+    async function createEmployee() {
+      const fieldsContainer = document.getElementById('dynamicFields');
+      const inputs = fieldsContainer.querySelectorAll('input, textarea, select');
+      
+      const data = [];
+      inputs.forEach(input => {
+        const fieldId = input.dataset.fieldId;
+        if (fieldId) {
+          const value = input.type === 'checkbox' ? (input.checked ? 'true' : 'false') : input.value;
+          data.push({
+            field_id: parseInt(fieldId),
+            value: value
+          });
+        }
+      });
+      
+      try {
+        const response = await fetch('/api/employees/', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ form_id: parseInt(selectedFormId), data: data })
+        });
+        
+        if (response.ok) {
+          showMessage('Employee created successfully!', 'success');
+          setTimeout(() => window.location.href = "{% url 'employee_list' %}", 1500);
+        } else {
+          const error = await response.json();
+          showMessage('Failed to create employee: ' + JSON.stringify(error), 'danger');
+        }
+      } catch (error) {
+        showMessage('Error: ' + error.message, 'danger');
+      }
+    }
+    
+    function showMessage(msg, type) {
+      const messageDiv = document.getElementById('message');
+      messageDiv.innerHTML = `<div class="alert alert-${type}">${msg}</div>`;
+      setTimeout(() => messageDiv.innerHTML = '', 5000);
+    }
+    
+    loadForms();
+  </script>
+</body>
+</html>

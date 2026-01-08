@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+{% load static %}
+<html>
+<head>
+  <title>Profile</title>
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+
+<h2>Profile</h2>
+
+<form method="post">
+  {% csrf_token %}
+  <input type="text" name="username" value="{{ profile.username|default:'' }}" placeholder="Username" disabled>
+  <input type="email" name="email" value="{{ profile.email|default:'' }}" placeholder="Email" required>
+  <input type="text" name="first_name" value="{{ profile.first_name|default:'' }}" placeholder="First Name">
+  <input type="text" name="last_name" value="{{ profile.last_name|default:'' }}" placeholder="Last Name">
+  <button type="submit">Update Profile</button>
+  
+  {% if error %}
+    <div class="error">{{ error }}</div>
+  {% endif %}
+  
+  {% if success %}
+    <div class="success">{{ success }}</div>
+  {% endif %}
+</form>
+
+<p><a href="{% url 'dashboard' %}">Back to Dashboard</a></p>
+
+</body>
+</html>
